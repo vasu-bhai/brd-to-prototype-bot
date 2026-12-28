@@ -18,7 +18,7 @@ function getActiveProvider() {
 
 function getActiveModel() {
   const provider = getActiveProvider();
-  if (provider === 'gemini') return process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+  if (provider === 'gemini') return process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
   if (provider === 'openai') return process.env.OPENAI_MODEL || 'gpt-4o';
   if (provider === 'anthropic') return process.env.ANTHROPIC_MODEL || 'claude-3-7-sonnet-latest';
   if (provider === 'ollama') return process.env.OLLAMA_MODEL;
@@ -29,7 +29,7 @@ async function callLLM({ systemPrompt, userPrompt, expectJson = false, maxTokens
   const provider = getActiveProvider();
 
   if (provider === 'gemini') {
-    const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+    const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${process.env.GEMINI_API_KEY}`;
     const body = {
       systemInstruction: { parts: [{ text: systemPrompt }] },
