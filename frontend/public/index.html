@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Meet2BRD — Meeting Bot, BRD &amp; Live Prototype Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+
+  <!-- Top Navigation Bar -->
+  <header class="bg-white border-b border-slate-200 px-6 py-3.5 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-20">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white font-bold flex items-center justify-center text-sm shadow-sm">MB</div>
+      <div>
+        <h1 class="text-base font-bold text-slate-900 leading-tight">Meet2BRD &amp; Prototype Bot</h1>
+        <p class="text-xs text-slate-500">Teams &amp; Google Meet &rarr; Transcript &rarr; BRD &rarr; Interactive Prototype</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-2 text-xs">
+      <span id="badge-bot" class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 font-medium">Bot: Loading...</span>
+      <span id="badge-ai" class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 font-medium">AI: Loading...</span>
+    </div>
+  </header>
+
+  <div class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+    <!-- Left Sidebar: Sessions + New Bot -->
+    <aside class="w-full lg:w-80 bg-white border-r border-slate-200 flex flex-col shrink-0">
+      <div class="p-4 border-b border-slate-200 space-y-3">
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500">Join a Live Meeting</h2>
+        <input id="input-title" type="text" placeholder="Project / Call Title" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        <input id="input-url" type="url" placeholder="Paste Teams or Google Meet URL" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        <button id="btn-join-bot" onclick="joinMeetingBot()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold py-2.5 rounded-lg shadow-sm flex items-center justify-center gap-2">
+          Send Bot to Meeting
+        </button>
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button onclick="createBlankSession()" class="text-xs font-medium py-2 px-2.5 rounded-lg border border-slate-300 hover:bg-slate-50 text-slate-700">+ Blank Session</button>
+          <button onclick="loadSampleCall()" class="text-xs font-medium py-2 px-2.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700">Load Sample Call</button>
+        </div>
+      </div>
+
+      <div class="p-4 flex-1 overflow-y-auto">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500">Sessions</h2>
+          <span id="session-count" class="text-xs text-slate-400">0</span>
+        </div>
+        <div id="sessions-list" class="space-y-2"></div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 flex flex-col overflow-hidden">
+      <!-- Empty State -->
+      <div id="empty-state" class="flex-1 flex items-center justify-center p-8 text-center">
+        <div class="max-w-md space-y-3">
+          <div class="w-12 h-12 mx-auto rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-xl font-bold">1</div>
+          <h2 class="text-xl font-bold text-slate-800">Start a Customer Requirement Call</h2>
+          <p class="text-sm text-slate-500">Paste a Microsoft Teams or Google Meet link on the left to send your bot, or click <strong>Load Sample Call</strong> to test the full Transcript &rarr; BRD &rarr; Prototype workflow immediately.</p>
+        </div>
+      </div>
+
+      <!-- Active Meeting Workspace -->
+      <div id="workspace" class="hidden flex-1 flex flex-col overflow-hidden">
+        <!-- Session Header & Tabs -->
+        <div class="bg-white border-b border-slate-200 px-6 pt-4">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 id="ws-title" class="text-lg font-bold text-slate-900">Session Title</h2>
+                <span id="ws-platform" class="text-xs px-2 py-0.5 rounded bg-slate-100 text-slate-600">Platform</span>
+                <span id="ws-status" class="text-xs px-2 py-0.5 rounded bg-amber-50 text-amber-700 font-medium">Status</span>
+              </div>
+              <p id="ws-url" class="text-xs text-slate-400 mt-0.5 truncate max-w-xl"></p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="btn-sync-bot" onclick="syncBot()" class="hidden text-xs font-medium px-3 py-2 rounded-lg border border-slate-300 hover:bg-slate-50">Sync Bot Transcript</button>
+              <button id="btn-gen-brd" onclick="generateBrd()" class="text-xs font-semibold px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white flex items-center gap-2">Generate BRD</button>
+              <button id="btn-gen-proto" onclick="generatePrototype()" class="text-xs font-semibold px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white flex items-center gap-2">Prototype</button>
+            </div>
+          </div>
+
+          <div class="flex gap-6 text-sm text-slate-500">
+            <button id="tab-btn-transcript" onclick="switchWorkspaceTab('transcript')" class="pb-2.5 tab-active">1. Transcript &amp; Audio</button>
+            <button id="tab-btn-brd" onclick="switchWorkspaceTab('brd')" class="pb-2.5">2. BRD Document</button>
+            <button id="tab-btn-prototype" onclick="switchWorkspaceTab('prototype')" class="pb-2.5">3. Live Prototype</button>
+          </div>
+        </div>
+
+        <!-- Toast Alert -->
+        <div id="toast" class="hidden mx-6 mt-4 px-4 py-2.5 rounded-lg text-sm font-medium"></div>
+
+        <!-- Tab 1: Transcript & Audio -->
+        <section id="ws-tab-transcript" class="flex-1 p-6 overflow-y-auto space-y-4">
+          <div class="bg-white p-4 rounded-xl border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-semibold text-slate-800">Upload Call Audio (Optional)</h3>
+              <p class="text-xs text-slate-500">Upload .mp3, .wav, .m4a, or .webm to transcribe via Deepgram or Whisper.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <input id="audio-file" type="file" accept="audio/*" class="text-xs text-slate-600" />
+              <button id="btn-upload-audio" onclick="uploadAudio()" class="text-xs font-semibold px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800">Transcribe Audio</button>
+            </div>
+          </div>
+
+          <div class="bg-white p-4 rounded-xl border border-slate-200 flex flex-col gap-2">
+            <div class="flex items-center justify-between">
+              <label class="text-sm font-semibold text-slate-800">Meeting Transcript</label>
+              <button onclick="saveTranscript()" class="text-xs font-medium text-indigo-600 hover:underline">Save Changes</button>
+            </div>
+            <textarea id="transcript-box" rows="14" placeholder="Paste or sync customer meeting transcript here (e.g. Customer: We need a portal where...)..." class="w-full p-3 text-sm font-mono bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+          </div>
+        </section>
+
+        <!-- Tab 2: BRD Viewer & Editor -->
+        <section id="ws-tab-brd" class="hidden flex-1 p-6 overflow-y-auto space-y-4">
+          <div id="brd-empty" class="bg-white p-8 rounded-xl border border-slate-200 text-center space-y-2">
+            <p class="text-sm text-slate-500">No BRD generated yet. Click <strong>Generate BRD</strong> above after adding a transcript.</p>
+          </div>
+
+          <div id="brd-content" class="hidden space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="text-xs text-slate-500">Review the generated requirements below, then click <strong>Prototype</strong> to visualize the UI.</div>
+              <div class="flex items-center gap-2">
+                <button onclick="toggleBrdJson()" class="text-xs font-medium px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50">Edit Raw JSON</button>
+                <button onclick="exportBrd()" class="text-xs font-medium px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50">Download BRD (.md)</button>
+                <button id="btn-gen-proto-brd" onclick="generatePrototype()" class="text-xs font-semibold px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white">Build Prototype &rarr;</button>
+              </div>
+            </div>
+
+            <!-- Structured Readable BRD -->
+            <div id="brd-pretty" class="bg-white p-6 rounded-xl border border-slate-200 space-y-5"></div>
+
+            <!-- Raw JSON Editor -->
+            <div id="brd-json-wrap" class="hidden bg-white p-4 rounded-xl border border-slate-200 space-y-2">
+              <textarea id="brd-json-editor" rows="18" class="w-full p-3 text-xs font-mono bg-slate-50 border border-slate-200 rounded-lg"></textarea>
+              <button onclick="saveBrdJson()" class="text-xs font-semibold px-4 py-2 rounded-lg bg-indigo-600 text-white">Save BRD JSON</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Tab 3: Live Interactive Prototype -->
+        <section id="ws-tab-prototype" class="hidden flex-1 flex flex-col p-6 gap-4 overflow-hidden">
+          <div id="proto-empty" class="bg-white p-8 rounded-xl border border-slate-200 text-center space-y-2">
+            <p class="text-sm text-slate-500">Click the <strong>Prototype</strong> button to turn your BRD into a clickable UI preview.</p>
+          </div>
+
+          <div id="proto-stage" class="hidden flex-1 flex flex-col gap-3 overflow-hidden">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5 bg-white border border-slate-200 rounded-lg p-1 text-xs">
+                <button onclick="setViewport('100%')" class="px-2.5 py-1 rounded hover:bg-slate-100 font-medium">Desktop</button>
+                <button onclick="setViewport('768px')" class="px-2.5 py-1 rounded hover:bg-slate-100 font-medium">Tablet</button>
+                <button onclick="setViewport('390px')" class="px-2.5 py-1 rounded hover:bg-slate-100 font-medium">Mobile</button>
+              </div>
+              <div class="flex items-center gap-2">
+                <button onclick="downloadPrototypeHtml()" class="text-xs font-medium px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50">Download HTML</button>
+                <button onclick="openPrototypeNewTab()" class="text-xs font-medium px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50">Open Fullscreen</button>
+              </div>
+            </div>
+
+            <div class="flex-1 bg-slate-200/70 rounded-xl border border-slate-300 flex justify-center overflow-auto p-2">
+              <iframe id="prototype-frame" sandbox="allow-scripts allow-forms allow-modals" class="bg-white rounded-lg shadow-md h-full w-full"></iframe>
+            </div>
+
+            <form onsubmit="refinePrototype(event)" class="flex gap-2">
+              <input id="refine-input" type="text" placeholder="Ask AI to tweak the prototype (e.g., 'Make sidebar dark blue and add a monthly chart')..." class="flex-1 px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <button id="btn-refine" type="submit" class="px-4 py-2.5 text-sm font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white">Update Prototype</button>
+            </form>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

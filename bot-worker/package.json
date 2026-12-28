@@ -1,0 +1,9 @@
+{
+  "name": "self-hosted-meeting-bot-worker",
+  "version": "1.0.0",
+  "description": "Optional self-hosted Playwright Chromium bot starter for Google Meet and Microsoft Teams",
+  "main": "joinMeeting.js",
+  "dependencies": {
+    "playwright": "^1.49.0"
+  }
+}

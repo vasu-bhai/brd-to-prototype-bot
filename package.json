@@ -1,0 +1,10 @@
+{
+  "name": "meeting-to-brd-prototype",
+  "version": "1.0.0",
+  "description": "AI Meeting Bot for Microsoft Teams & Google Meet that listens to customer requirements, generates a structured BRD, and builds an interactive UI prototype on click.",
+  "scripts": {
+    "install:all": "cd backend && npm install",
+    "start": "cd backend && npm start",
+    "dev": "cd backend && npm run dev"
+  }
+}
