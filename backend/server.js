@@ -28,25 +28,29 @@ app.get('*', (req, res) => {
   res.sendFile(path.join(publicDir, 'index.html'));
 });
 
-app.listen(PORT, () => {
-  const aiProvider = process.env.GEMINI_API_KEY
-    ? 'Gemini'
-    : process.env.OPENAI_API_KEY
-    ? 'OpenAI'
-    : process.env.ANTHROPIC_API_KEY
-    ? 'Anthropic Claude'
-    : process.env.OLLAMA_MODEL
-    ? `Ollama Local (${process.env.OLLAMA_MODEL})`
-    : 'Demo Mode (no AI key set)';
+if (require.main === module) {
+  app.listen(PORT, () => {
+    const aiProvider = process.env.GEMINI_API_KEY
+      ? 'Gemini'
+      : process.env.OPENAI_API_KEY
+      ? 'OpenAI'
+      : process.env.ANTHROPIC_API_KEY
+      ? 'Anthropic Claude'
+      : process.env.OLLAMA_MODEL
+      ? `Ollama Local (${process.env.OLLAMA_MODEL})`
+      : 'Demo Mode (no AI key set)';
 
-  const botProvider = process.env.RECALL_API_KEY
-    ? 'Recall.ai Live'
-    : 'Simulated Bot (add RECALL_API_KEY for live Teams/Meet)';
+    const botProvider = process.env.RECALL_API_KEY
+      ? 'Recall.ai Live'
+      : 'Simulated Bot (add RECALL_API_KEY for live Teams/Meet)';
 
-  console.log('====================================================');
-  console.log(`  Meeting-to-BRD & Prototype Bot running on:`);
-  console.log(`  http://localhost:${PORT}`);
-  console.log(`  AI Engine  : ${aiProvider}`);
-  console.log(`  Meeting Bot: ${botProvider}`);
-  console.log('====================================================');
-});
+    console.log('====================================================');
+    console.log(`  Meeting-to-BRD & Prototype Bot running on:`);
+    console.log(`  http://localhost:${PORT}`);
+    console.log(`  AI Engine  : ${aiProvider}`);
+    console.log(`  Meeting Bot: ${botProvider}`);
+    console.log('====================================================');
+  });
+}
+
+module.exports = app;

@@ -11,7 +11,9 @@ const aiEngine = require('../services/aiEngine');
 
 const router = express.Router();
 
-const uploadDir = path.resolve(__dirname, '..', 'uploads');
+const uploadDir = process.env.VERCEL
+  ? path.join('/tmp', 'uploads')
+  : path.resolve(__dirname, '..', 'uploads');
 if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
 const upload = multer({ dest: uploadDir, limits: { fileSize: 50 * 1024 * 1024 } });
 
