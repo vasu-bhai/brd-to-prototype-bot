@@ -40,9 +40,11 @@ if (require.main === module) {
       ? `Ollama Local (${process.env.OLLAMA_MODEL})`
       : 'Demo Mode (no AI key set)';
 
-    const botProvider = process.env.RECALL_API_KEY
+    const botProvider = process.env.ATTENDEE_API_KEY
+      ? 'Attendee.dev Live'
+      : process.env.RECALL_API_KEY
       ? 'Recall.ai Live'
-      : 'Simulated Bot (add RECALL_API_KEY for live Teams/Meet)';
+      : 'Simulated Bot (add ATTENDEE_API_KEY or RECALL_API_KEY for live Teams/Meet/Zoom)';
 
     console.log('====================================================');
     console.log(`  Meeting-to-BRD & Prototype Bot running on:`);

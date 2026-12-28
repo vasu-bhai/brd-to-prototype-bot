@@ -45,7 +45,11 @@ async function init() {
     const status = await api('/api/status');
     aiProviderName = status.aiProvider || 'demo';
     document.getElementById('badge-bot').textContent =
-      status.botMode === 'live' ? 'Bot: Recall.ai Live' : 'Bot: Simulated Mode';
+      status.botProvider === 'attendee'
+        ? 'Bot: Attendee.dev Live'
+        : status.botProvider === 'recall' || status.botMode === 'live'
+        ? 'Bot: Recall.ai Live'
+        : 'Bot: Simulated Mode';
     document.getElementById('badge-ai').textContent =
       status.aiProvider === 'demo'
         ? 'AI: Demo Mode'

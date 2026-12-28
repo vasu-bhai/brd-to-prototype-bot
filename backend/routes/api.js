@@ -19,11 +19,13 @@ const upload = multer({ dest: uploadDir, limits: { fileSize: 50 * 1024 * 1024 } 
 
 // Health & active configuration status
 router.get('/status', (req, res) => {
+  const botProvider = meetingBot.getBotProvider();
   res.json({
     ok: true,
     aiProvider: aiEngine.getActiveProvider(),
     aiModel: aiEngine.getActiveModel(),
-    botMode: process.env.RECALL_API_KEY ? 'live' : 'simulated',
+    botProvider,
+    botMode: botProvider === 'simulated' ? 'simulated' : 'live',
     sttAvailable: Boolean(process.env.DEEPGRAM_API_KEY || process.env.OPENAI_API_KEY),
   });
 });
@@ -56,6 +58,7 @@ router.post('/meetings/join-bot', async (req, res) => {
       platform: botResult.platform,
       botId: botResult.botId,
       botMode: botResult.mode,
+      botProvider: botResult.provider,
       status: botResult.status,
       transcript: '',
       brd: null,
@@ -97,12 +100,12 @@ router.post('/meetings/:id/sync-bot', async (req, res) => {
     if (!meeting) return res.status(404).json({ error: 'Meeting not found' });
     if (!meeting.botId) return res.status(400).json({ error: 'No bot attached to this meeting' });
 
-    const statusRes = await meetingBot.getBotStatus(meeting.botId);
+    const statusRes = await meetingBot.getBotStatus(meeting.botId, meeting.botProvider);
     meeting.status = statusRes.status;
 
     if (statusRes.mode === 'live') {
       try {
-        const text = await meetingBot.fetchBotTranscript(meeting.botId);
+        const text = await meetingBot.fetchBotTranscript(meeting.botId, meeting.botProvider);
         if (text) meeting.transcript = text;
       } catch {
         // Transcript may not be finalized while call is still active
@@ -238,6 +241,42 @@ router.get('/meetings/:id/export-brd', (req, res) => {
   res.setHeader('Content-Type', 'text/markdown; charset=utf-8');
   res.setHeader('Content-Disposition', `attachment; filename="${safeName}_BRD.md"`);
   res.send(md);
+});
+
+// Attendee.dev Webhook receiver (bot state changes & live transcript updates)
+router.post('/webhooks/attendee', async (req, res) => {
+  try {
+    const botId = req.body?.bot_id || req.body?.data?.bot_id;
+    const trigger = req.body?.trigger;
+    const newState = req.body?.data?.new_state || req.body?.data?.state;
+    if (botId) {
+      const meeting = store.getMeetingByBotId(botId);
+      if (meeting) {
+        if (newState) meeting.status = newState;
+        if (trigger === 'transcript.update' && req.body?.data?.speaker_name) {
+          const text =
+            typeof req.body.data.transcription === 'string'
+              ? req.body.data.transcription
+              : req.body.data.transcription?.transcript || '';
+          if (text.trim()) {
+            const line = `${req.body.data.speaker_name}: ${text.trim()}`;
+            meeting.transcript = meeting.transcript ? `${meeting.transcript}\n${line}` : line;
+          }
+        } else if (newState === 'ended' || newState === 'complete') {
+          try {
+            const text = await meetingBot.fetchBotTranscript(botId, 'attendee');
+            if (text) meeting.transcript = text;
+          } catch {
+            // ignore transient fetch errors
+          }
+        }
+        store.saveMeeting(meeting);
+      }
+    }
+    res.json({ received: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
 // Recall.ai Webhook receiver (optional for production auto-updates)
