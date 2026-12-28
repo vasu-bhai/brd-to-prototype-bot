@@ -1,15 +1,9 @@
 {
   "version": 2,
-  "outputDirectory": "frontend/public",
   "functions": {
-    "api/index.js": {
-      "maxDuration": 60
+    "server.js": {
+      "maxDuration": 60,
+      "includeFiles": "frontend/public/**"
     }
-  },
-  "rewrites": [
-    {
-      "source": "/api/(.*)",
-      "destination": "/api/index.js"
-    }
-  ]
+  }
 }
